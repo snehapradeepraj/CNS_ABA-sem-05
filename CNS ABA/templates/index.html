@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CryptoLab — Hybrid Cryptography-Based Secure Messaging</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-blue" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-purple" aria-hidden="true"></div>
+
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 3L31 8.5V17.5C31 25.3 25.4 31.6 18 33.5C10.6 31.6 5 25.3 5 17.5V8.5L18 3Z" stroke="url(#brandGrad)" stroke-width="2.2" fill="rgba(56,189,248,0.08)"/>
+          <rect x="13" y="16" width="10" height="8" rx="2" stroke="url(#brandGrad)" stroke-width="1.8"/>
+          <path d="M15 16V13.5C15 11.84 16.34 10.5 18 10.5C19.66 10.5 21 11.84 21 13.5V16" stroke="#a855f7" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="18" cy="20" r="1.2" fill="#38bdf8"/>
+          <defs>
+            <linearGradient id="brandGrad" x1="5" y1="3" x2="31" y2="33.5" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <h1>CryptoLab</h1>
+        <p class="header-subtitle">Hybrid Cryptography-Based Secure Messaging</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <span class="demo-badge" title="Private keys and AES session keys are shown strictly for educational demonstration">
+        <span class="demo-badge-dot" aria-hidden="true"></span>
+        Educational Demo Mode
+      </span>
+      <div class="status-pill" id="system-status-pill" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="system-status-text">System Ready</span>
+      </div>
+      <button type="button" class="btn btn-ghost" id="btn-reset">
+        <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M4 10a6 6 0 1 1 1.76 4.24M4 10V6m0 4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Reset Demo
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <!-- Interactive Playback & Demonstration Toolbar -->
+    <section class="control-bar" aria-label="Interactive playground controls">
+      <div class="control-group">
+        <button type="button" class="btn btn-control" id="btn-step">
+          <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 4.5v11l7.5-5.5L5 4.5zM14.5 4.5v11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Step Through Animation
+        </button>
+        <button type="button" class="btn btn-control" id="btn-play">
+          <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M6 4.5l10 5.5-10 5.5V4.5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          </svg>
+          Play Animation
+        </button>
+        <button type="button" class="btn btn-control" id="btn-pause" disabled>
+          <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M7 4.5v11M13 4.5v11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Pause Animation
+        </button>
+      </div>
+
+      <div class="control-group">
+        <button type="button" class="btn btn-tamper" id="btn-tamper" disabled>
+          <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 3L18 17H2L10 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M10 8.5v4M10 14.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Simulate Message Tampering
+        </button>
+        <button type="button" class="btn btn-control" id="btn-tech-details" aria-pressed="false">
+          <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M7 6L3 10l4 4M13 6l4 4-4 4M11 4l-2 12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Show Technical Details
+        </button>
+      </div>
+    </section>
+
+    <!-- 3-Column Cryptography Playground -->
+    <div class="playground-grid">
+      <!-- LEFT PANEL: ALICE (SENDER) -->
+      <section class="panel panel-alice" aria-labelledby="alice-heading">
+        <div class="panel-header">
+          <div class="identity">
+            <div class="avatar avatar-alice" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="19" fill="url(#aliceBg)" stroke="rgba(56,189,248,0.5)"/>
+                <circle cx="20" cy="15.5" r="5.5" stroke="#e0f2fe" stroke-width="1.8"/>
+                <path d="M10.5 30.5c1.8-4.4 5.2-6.5 9.5-6.5s7.7 2.1 9.5 6.5" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round"/>
+                <defs>
+                  <linearGradient id="aliceBg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#0284c7"/>
+                    <stop offset="1" stop-color="#4338ca"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div>
+              <h2 id="alice-heading">Alice <span class="role-tag">Sender</span></h2>
+              <p class="panel-sub">Origin · Signs &amp; Encrypts</p>
+            </div>
+          </div>
+          <span class="key-algo-pill">RSA-2048</span>
+        </div>
+
+        <div class="field-block">
+          <div class="field-label-row">
+            <label for="alice-message">Plaintext Message</label>
+            <span class="byte-counter mono" id="plaintext-bytes">0 bytes</span>
+          </div>
+          <textarea
+            id="alice-message"
+            rows="4"
+            placeholder="Enter a confidential message for Bob..."
+          >Confidential: Lab exam cryptography seed is verified for Friday 10:00 AM.</textarea>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-full" id="btn-encrypt">
+          <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="4" y="9" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M7 9V6.5a3 3 0 0 1 6 0V9" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+          Encrypt and Send
+        </button>
+
+        <div class="key-accordions">
+          <details class="key-disclosure">
+            <summary>
+              <span class="summary-title">Alice's RSA Public Key</span>
+              <span class="badge badge-public">PUBLIC</span>
+            </summary>
+            <div class="key-body">
+              <div class="key-toolbar">
+                <span class="key-preview mono" id="alice-pub-preview">Loading...</span>
+                <button type="button" class="btn-mini copy-btn" data-copy-target="alice-pub-full">Copy</button>
+              </div>
+              <pre class="key-pem mono" tabindex="0"><code id="alice-pub-full">Generating 2048-bit RSA public key...</code></pre>
+            </div>
+          </details>
+
+          <details class="key-disclosure">
+            <summary>
+              <span class="summary-title">Alice's RSA Private Key</span>
+              <span class="badge badge-secret">SECRET · DEMO</span>
+            </summary>
+            <div class="key-body">
+              <p class="demo-warning-note">Demo Mode Only: In production, Alice's private key never leaves her device.</p>
+              <div class="key-toolbar">
+                <span class="key-preview mono" id="alice-priv-preview">Loading...</span>
+                <button type="button" class="btn-mini copy-btn" data-copy-target="alice-priv-full">Copy</button>
+              </div>
+              <pre class="key-pem mono" tabindex="0"><code id="alice-priv-full">Generating 2048-bit RSA private key...</code></pre>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- CENTER PANEL: ENCRYPTION / DECRYPTION WORKFLOW -->
+      <section class="panel panel-workflow" aria-labelledby="workflow-heading">
+        <div class="panel-header workflow-header">
+          <div>
+            <h2 id="workflow-heading">Encryption Process</h2>
+            <p class="panel-sub" id="workflow-subtitle">Interactive Hybrid Cryptographic Pipeline</p>
+          </div>
+          <div class="step-meter">
+            <span class="step-badge mono" id="step-counter">Idle</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="workflow-progress"></div>
+        </div>
+
+        <!-- Animated SVG + Node Workflow Diagram -->
+        <div class="workflow-stage" id="workflow-stage">
+          <svg class="workflow-wires" id="workflow-wires" aria-hidden="true"></svg>
+
+          <div class="workflow-nodes" id="workflow-nodes">
+            <div class="wf-node" data-node="1" id="node-1">
+              <div class="wf-node-head">
+                <span class="wf-num mono">01</span>
+                <span class="wf-state-icon" aria-hidden="true"></span>
+              </div>
+              <div class="wf-title">Plaintext</div>
+              <div class="wf-meta mono" id="node-1-meta">UTF-8 Message</div>
+            </div>
+
+            <div class="wf-node" data-node="2" id="node-2">
+              <div class="wf-node-head">
+                <span class="wf-num mono">02</span>
+                <span class="wf-state-icon" aria-hidden="true"></span>
+              </div>
+              <div class="wf-title">SHA-256</div>
+              <div class="wf-meta mono" id="node-2-meta">256-bit Digest</div>
+            </div>
+
+            <div class="wf-node" data-node="3" id="node-3">
+              <div class="wf-node-head">
+                <span class="wf-num mono">03</span>
+                <span class="wf-state-icon" aria-hidden="true"></span>
+              </div>
+              <div class="wf-title">Digital Signature</div>
+              <div class="wf-meta mono" id="node-3-meta">RSA-PSS (Alice Priv)</div>
+            </div>
+
+            <div class="wf-node" data-node="4" id="node-4">
+              <div class="wf-node-head">
+                <span class="wf-num mono">04</span>
+                <span class="wf-state-icon" aria-hidden="true"></span>
+              </div>
+              <div class="wf-title">AES-256-GCM Encryption</div>
+              <div class="wf-meta mono" id="node-4-meta">Session Key + Nonce</div>
+            </div>
+
+            <div class="wf-node" data-node="5" id="node-5">
+              <div class="wf-node-head">
+                <span class="wf-num mono">05</span>
+                <span class="wf-state-icon" aria-hidden="true"></span>
+              </div>
+              <div class="wf-title">RSA-OAEP Key Encryption</div>
+              <div class="wf-meta mono" id="node-5-meta">Bob RSA Public Key</div>
+            </div>
+
+            <div class="wf-node" data-node="6" id="node-6">
+              <div class="wf-node-head">
+                <span class="wf-num mono">06</span>
+                <span class="wf-state-icon" aria-hidden="true"></span>
+              </div>
+              <div class="wf-title">Encrypted Message</div>
+              <div class="wf-meta mono" id="node-6-meta">Sealed Packet → Bob</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Step Spotlight -->
+        <div class="spotlight-card" id="spotlight-card" aria-live="polite">
+          <div class="spotlight-top">
+            <span class="spotlight-pill mono" id="spotlight-step-pill">READY</span>
+            <span class="spotlight-algo mono" id="spotlight-algo">AES-256-GCM + RSA-2048 + SHA-256</span>
+          </div>
+          <h3 class="spotlight-title" id="spotlight-title">Click "Encrypt and Send" to begin</h3>
+          <p class="spotlight-desc" id="spotlight-desc">
+            Alice's message will be hashed with SHA-256, signed with her RSA-2048 private key, encrypted with a fresh 256-bit AES-GCM session key, and sealed using Bob's RSA-2048 public key.
+          </p>
+
+          <!-- Dynamic transformation / artifact preview inside spotlight -->
+          <div class="spotlight-data" id="spotlight-data" hidden>
+            <div class="transform-box" id="transform-box" hidden>
+              <div class="transform-label mono" id="transform-label">Plaintext → Ciphertext Transformation</div>
+              <div class="transform-stream mono" id="transform-stream"></div>
+            </div>
+
+            <div class="spotlight-kv" id="spotlight-kv"></div>
+
+            <!-- Step 4 Expandables: AES Session Key & Nonce -->
+            <div class="spotlight-secrets" id="step4-secrets" hidden>
+              <details class="key-disclosure compact">
+                <summary>
+                  <span class="summary-title">Generated AES-256 Session Key</span>
+                  <span class="badge badge-secret">SECRET · DEMO</span>
+                </summary>
+                <div class="key-body">
+                  <div class="key-toolbar">
+                    <code class="mono full-hex" id="spotlight-aes-key">—</code>
+                    <button type="button" class="btn-mini copy-btn" data-copy-target="spotlight-aes-key">Copy</button>
+                  </div>
+                </div>
+              </details>
+              <details class="key-disclosure compact">
+                <summary>
+                  <span class="summary-title">Generated 96-bit Nonce (IV)</span>
+                  <span class="badge badge-public">PUBLIC</span>
+                </summary>
+                <div class="key-body">
+                  <div class="key-toolbar">
+                    <code class="mono full-hex" id="spotlight-nonce">—</code>
+                    <button type="button" class="btn-mini copy-btn" data-copy-target="spotlight-nonce">Copy</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- Animated Alice -> Bob Transmission Track -->
+          <div class="transit-track" id="transit-track" hidden>
+            <span class="transit-endpoint mono">Alice</span>
+            <div class="transit-lane">
+              <div class="transit-packet" id="transit-packet">
+                <span class="packet-glow" aria-hidden="true"></span>
+                <span class="mono">AES+RSA+SIG</span>
+              </div>
+            </div>
+            <span class="transit-endpoint mono">Bob</span>
+          </div>
+
+          <!-- Technical Details Drawer (toggled by "Show Technical Details") -->
+          <div class="tech-details-panel" id="tech-details-panel" hidden>
+            <div class="tech-details-title mono">Cryptographic Telemetry</div>
+            <dl class="tech-grid mono" id="tech-grid">
+              <div><dt>Cipher Mode</dt><dd>AES-256-GCM (AEAD, 128-bit Tag)</dd></div>
+              <div><dt>Key Encapsulation</dt><dd>RSA-2048 OAEP (MGF1 + SHA-256)</dd></div>
+              <div><dt>Signature Scheme</dt><dd>RSA-2048 PSS (Max Salt + SHA-256)</dd></div>
+              <div><dt>Last Backend Time</dt><dd id="tech-timing">—</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="banner banner-success" id="encrypt-success-banner" hidden role="status">
+          <svg class="banner-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M6.5 10.2l2.3 2.3 4.7-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Message encrypted and sent successfully.</span>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: BOB (RECEIVER) -->
+      <section class="panel panel-bob" id="bob-panel" aria-labelledby="bob-heading">
+        <div class="panel-header">
+          <div class="identity">
+            <div class="avatar avatar-bob" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="19" fill="url(#bobBg)" stroke="rgba(168,85,247,0.5)"/>
+                <circle cx="20" cy="15.5" r="5.5" stroke="#f3e8ff" stroke-width="1.8"/>
+                <path d="M10.5 30.5c1.8-4.4 5.2-6.5 9.5-6.5s7.7 2.1 9.5 6.5" stroke="#f3e8ff" stroke-width="1.8" stroke-linecap="round"/>
+                <defs>
+                  <linearGradient id="bobBg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#7c3aed"/>
+                    <stop offset="1" stop-color="#2563eb"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div>
+              <h2 id="bob-heading">Bob <span class="role-tag role-tag-bob">Receiver</span></h2>
+              <p class="panel-sub">Destination · Decrypts &amp; Verifies</p>
+            </div>
+          </div>
+          <span class="key-algo-pill">RSA-2048</span>
+        </div>
+
+        <div class="banner banner-warning" id="tamper-warning-banner" hidden role="alert">
+          <svg class="banner-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 3L18 17H2L10 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M10 8.5v4M10 14.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <strong>Warning:</strong> Message modified in transit!
+            <div class="banner-sub mono" id="tamper-diff-text"></div>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <div class="field-label-row">
+            <span class="field-label">Received Encrypted Message</span>
+            <span class="packet-status mono" id="bob-packet-status">Awaiting packet</span>
+          </div>
+          <div class="received-box mono" id="bob-received-box" tabindex="0">
+            <span class="placeholder-text">No encrypted payload received yet.</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-full" id="btn-decrypt" disabled>
+          <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="4" y="9" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M7 9V6.5a3 3 0 0 1 5.6-1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          Decrypt and Verify
+        </button>
+
+        <!-- Verification Result Banner -->
+        <div class="verify-result" id="verify-result" hidden role="status" aria-live="polite">
+          <span class="verify-icon" id="verify-icon" aria-hidden="true"></span>
+          <div>
+            <div class="verify-title" id="verify-title"></div>
+            <div class="verify-detail mono" id="verify-detail"></div>
+          </div>
+        </div>
+
+        <!-- Decrypted Message Output -->
+        <div class="field-block">
+          <div class="field-label-row">
+            <span class="field-label">Decrypted Message</span>
+            <span class="lock-state mono" id="decrypted-lock-state">Locked</span>
+          </div>
+          <div class="decrypted-box" id="bob-decrypted-box">
+            <span class="placeholder-text">Plaintext is revealed only after cryptographic verification succeeds.</span>
+          </div>
+        </div>
+
+        <div class="key-accordions">
+          <details class="key-disclosure">
+            <summary>
+              <span class="summary-title">Bob's RSA Public Key</span>
+              <span class="badge badge-public">PUBLIC</span>
+            </summary>
+            <div class="key-body">
+              <div class="key-toolbar">
+                <span class="key-preview mono" id="bob-pub-preview">Loading...</span>
+                <button type="button" class="btn-mini copy-btn" data-copy-target="bob-pub-full">Copy</button>
+              </div>
+              <pre class="key-pem mono" tabindex="0"><code id="bob-pub-full">Generating 2048-bit RSA public key...</code></pre>
+            </div>
+          </details>
+
+          <details class="key-disclosure">
+            <summary>
+              <span class="summary-title">Bob's RSA Private Key</span>
+              <span class="badge badge-secret">SECRET · DEMO</span>
+            </summary>
+            <div class="key-body">
+              <p class="demo-warning-note">Demo Mode Only: Bob uses this private key to unwrap the AES session key.</p>
+              <div class="key-toolbar">
+                <span class="key-preview mono" id="bob-priv-preview">Loading...</span>
+                <button type="button" class="btn-mini copy-btn" data-copy-target="bob-priv-full">Copy</button>
+              </div>
+              <pre class="key-pem mono" tabindex="0"><code id="bob-priv-full">Generating 2048-bit RSA private key...</code></pre>
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <!-- COLLAPSIBLE CRYPTOGRAPHY INSPECTOR -->
+    <section class="inspector-section" aria-label="Cryptography Inspector">
+      <details class="inspector-panel" id="crypto-inspector">
+        <summary class="inspector-summary">
+          <div class="inspector-summary-left">
+            <svg class="btn-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span class="inspector-title">Cryptography Inspector</span>
+            <span class="badge badge-public">Live Telemetry</span>
+          </div>
+          <span class="inspector-hint">Algorithms, Keys, Hashes &amp; Secret/Public Classification</span>
+        </summary>
+
+        <div class="inspector-body">
+          <div class="algo-cards">
+            <article class="algo-card">
+              <h3>AES-256-GCM</h3>
+              <p>Message encryption. Uses a fresh 256-bit random session key and 96-bit nonce to provide confidentiality and a 128-bit integrity tag.</p>
+            </article>
+            <article class="algo-card">
+              <h3>RSA-2048</h3>
+              <p>Key exchange and digital signatures. Encrypts the AES session key via RSA-OAEP (Bob's public key) and signs digests via RSA-PSS (Alice's private key).</p>
+            </article>
+            <article class="algo-card">
+              <h3>SHA-256</h3>
+              <p>Hashing and signature verification. Produces a deterministic 256-bit message fingerprint used for signing and verifying integrity.</p>
+            </article>
+          </div>
+
+          <div class="artifacts-grid" id="inspector-artifacts">
+            <div class="artifact-row" data-artifact="aes_key">
+              <div class="artifact-head">
+                <span class="artifact-name">AES Session Key</span>
+                <span class="badge badge-secret">SECRET · DEMO ONLY</span>
+              </div>
+              <div class="artifact-val-wrap">
+                <code class="artifact-val mono" id="insp-aes-key" data-full="">—</code>
+                <div class="artifact-actions">
+                  <button type="button" class="btn-mini toggle-expand-btn" data-target="insp-aes-key">Expand</button>
+                  <button type="button" class="btn-mini copy-btn" data-copy-target="insp-aes-key">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="artifact-row" data-artifact="nonce">
+              <div class="artifact-head">
+                <span class="artifact-name">Nonce (96-bit IV)</span>
+                <span class="badge badge-public">PUBLIC · IN TRANSIT</span>
+              </div>
+              <div class="artifact-val-wrap">
+                <code class="artifact-val mono" id="insp-nonce" data-full="">—</code>
+                <div class="artifact-actions">
+                  <button type="button" class="btn-mini toggle-expand-btn" data-target="insp-nonce">Expand</button>
+                  <button type="button" class="btn-mini copy-btn" data-copy-target="insp-nonce">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="artifact-row" data-artifact="encrypted_aes_key">
+              <div class="artifact-head">
+                <span class="artifact-name">Encrypted AES Key (RSA-OAEP)</span>
+                <span class="badge badge-public">PUBLIC · IN TRANSIT</span>
+              </div>
+              <div class="artifact-val-wrap">
+                <code class="artifact-val mono" id="insp-enc-key" data-full="">—</code>
+                <div class="artifact-actions">
+                  <button type="button" class="btn-mini toggle-expand-btn" data-target="insp-enc-key">Expand</button>
+                  <button type="button" class="btn-mini copy-btn" data-copy-target="insp-enc-key">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="artifact-row" data-artifact="signature">
+              <div class="artifact-head">
+                <span class="artifact-name">Digital Signature (RSA-PSS)</span>
+                <span class="badge badge-public">PUBLIC · VERIFIABLE</span>
+              </div>
+              <div class="artifact-val-wrap">
+                <code class="artifact-val mono" id="insp-signature" data-full="">—</code>
+                <div class="artifact-actions">
+                  <button type="button" class="btn-mini toggle-expand-btn" data-target="insp-signature">Expand</button>
+                  <button type="button" class="btn-mini copy-btn" data-copy-target="insp-signature">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="artifact-row" data-artifact="hash">
+              <div class="artifact-head">
+                <span class="artifact-name">Message Hash (SHA-256)</span>
+                <span class="badge badge-public">PUBLIC · DIGEST</span>
+              </div>
+              <div class="artifact-val-wrap">
+                <code class="artifact-val mono" id="insp-hash" data-full="">—</code>
+                <div class="artifact-actions">
+                  <button type="button" class="btn-mini toggle-expand-btn" data-target="insp-hash">Expand</button>
+                  <button type="button" class="btn-mini copy-btn" data-copy-target="insp-hash">Copy</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="artifact-row" data-artifact="ciphertext">
+              <div class="artifact-head">
+                <span class="artifact-name">Ciphertext + GCM Auth Tag</span>
+                <span class="badge badge-public">PUBLIC · IN TRANSIT</span>
+              </div>
+              <div class="artifact-val-wrap">
+                <code class="artifact-val mono" id="insp-ciphertext" data-full="">—</code>
+                <div class="artifact-actions">
+                  <button type="button" class="btn-mini toggle-expand-btn" data-target="insp-ciphertext">Expand</button>
+                  <button type="button" class="btn-mini copy-btn" data-copy-target="insp-ciphertext">Copy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- NATIVE MODAL DIALOG: TAMPERING SIMULATOR -->
+  <dialog id="tamper-dialog" class="tamper-dialog" closedby="any" aria-labelledby="tamper-dialog-title">
+    <div class="dialog-head">
+      <div>
+        <h1 id="tamper-dialog-title">Simulate Message Tampering</h1>
+        <p class="dialog-sub">Intercept and alter the encrypted packet in transit before Bob decrypts and verifies it.</p>
+      </div>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn-icon-close" aria-label="Close tampering dialog">✕</button>
+      </form>
+    </div>
+
+    <div class="tamper-presets">
+      <button type="button" class="btn btn-tamper-option" id="preset-flip-bit" autofocus>
+        <strong>Flip 1 Bit in Ciphertext</strong>
+        <span>XORs byte 0 with 0x01 — breaks AES-256-GCM authentication tag.</span>
+      </button>
+      <button type="button" class="btn btn-tamper-option" id="preset-corrupt-sig">
+        <strong>Corrupt Digital Signature</strong>
+        <span>Flips 1 bit in Alice's RSA-PSS signature — breaks identity verification.</span>
+      </button>
+      <button type="button" class="btn btn-tamper-option" id="preset-forge-msg">
+        <strong>Substitute Forged Message</strong>
+        <span>Re-encrypts a fake message for Bob without Alice's private key.</span>
+      </button>
+    </div>
+
+    <div class="field-block">
+      <div class="field-label-row">
+        <label for="tamper-ciphertext-input">Intercepted Ciphertext (Hexadecimal — Edit directly to tamper)</label>
+      </div>
+      <textarea id="tamper-ciphertext-input" class="mono" rows="4" spellcheck="false"></textarea>
+      <p class="dialog-error" id="tamper-dialog-error" hidden role="alert"></p>
+    </div>
+
+    <div class="dialog-actions">
+      <form method="dialog">
+        <button type="submit" value="cancel" class="btn btn-ghost">Cancel</button>
+      </form>
+      <button type="button" class="btn btn-tamper" id="btn-apply-custom-tamper">
+        Apply Modified Ciphertext &amp; Verify
+      </button>
+    </div>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
